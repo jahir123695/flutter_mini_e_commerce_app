@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_e_commerce_mini_app/view/dashboard/product_detail_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_color.dart';
@@ -55,7 +56,20 @@ class WishlistScreen extends StatelessWidget {
                   childAspectRatio: 0.74,
                 ),
                 itemBuilder: (context, index) {
-                  return _WishlistCard(item: vm.items[index]);
+                  final item = vm.items[index];
+
+                  return GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              ProductDetailScreen(productId: item.productId),
+                        ),
+                      );
+                    },
+                    child: _WishlistCard(item: item),
+                  );
                 },
               );
             },

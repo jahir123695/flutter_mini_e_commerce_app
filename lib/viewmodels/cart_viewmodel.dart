@@ -25,16 +25,19 @@ class CartViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> addToCart(ProductModel p) async {
+  Future<void> addToCart(ProductModel p, {int qty = 1}) async {
+    if (qty < 1) qty = 1;
+
     await _dao.addOrIncrement(
       CartItemModel(
         productId: p.id,
         title: p.title,
         price: p.price,
         image: p.image,
-        quantity: 1,
+        quantity: qty,
       ),
     );
+
     await loadCart();
   }
 
@@ -46,7 +49,13 @@ class CartViewModel extends ChangeNotifier {
 
   Future<void> decrement(int productId) async {
     final item = items.firstWhere((e) => e.productId == productId);
-    await _dao.updateQuantity(productId, item.quantity - 1);
+
+    if (item.quantity <= 1) {
+      await _dao.remove(productId);
+    } else {
+      await _dao.updateQuantity(productId, item.quantity - 1);
+    }
+
     await loadCart();
   }
 
@@ -54,6 +63,14 @@ class CartViewModel extends ChangeNotifier {
     await _dao.remove(productId);
     await loadCart();
   }
+
+  bool isInCart(int productId) => items.any((e) => e.productId == productId);
+
+  int quantityOf(int productId) =>
+      items.firstWhere((e) => e.productId == productId,
+          orElse: () => CartItemModel(
+              productId: productId, title: "", price: 0, image: "", quantity: 0))
+          .quantity;
 
   double get totalAmount {
     double total = 0;
