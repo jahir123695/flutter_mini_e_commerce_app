@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_e_commerce_mini_app/widgets/custom_snackbar.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_color.dart';
 import '../../viewmodels/cart_viewmodel.dart';
@@ -51,8 +52,7 @@ class CartScreen extends StatelessWidget {
                   Expanded(
                     child: ListView.separated(
                       itemCount: vm.items.length,
-                      separatorBuilder: (_, __) =>
-                      const SizedBox(height: 12),
+                      separatorBuilder: (_, __) => const SizedBox(height: 12),
                       itemBuilder: (context, index) {
                         return _CartItemCard(item: vm.items[index]);
                       },
@@ -86,13 +86,14 @@ class _DiscountBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: BoxDecoration(
         color: AppColors.softGrey,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(34),
       ),
       child: Row(
         children: [
+          const SizedBox(width: 7),
           const Expanded(
             child: TextField(
               decoration: InputDecoration(
@@ -103,21 +104,14 @@ class _DiscountBox extends StatelessWidget {
           ),
           SizedBox(
             height: 34,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primaryLight,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
+            child: TextButton(
               onPressed: () {},
-              child: const Text(
+              child: Text(
                 "Apply",
                 style: TextStyle(
                   color: AppColors.primary,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 16,
                 ),
               ),
             ),
@@ -130,6 +124,7 @@ class _DiscountBox extends StatelessWidget {
 
 class _TotalBox extends StatelessWidget {
   final double total;
+
   const _TotalBox({required this.total});
 
   @override
@@ -191,7 +186,16 @@ class _CheckoutButton extends StatelessWidget {
         ),
         onPressed: () {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text("Checkout coming soon ")),
+            SnackBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              content: GlassyInfoCard(
+                icon: Icons.check,
+                title: 'Success',
+                text: 'Order placed successfully',
+                color: AppColors.success,
+              ),
+            ),
           );
         },
         child: const Text(
@@ -236,7 +240,7 @@ class _CartItemCard extends StatelessWidget {
               item.image,
               fit: BoxFit.contain,
               errorBuilder: (_, __, ___) =>
-              const Icon(Icons.image_not_supported),
+                  const Icon(Icons.image_not_supported),
             ),
           ),
 
@@ -282,8 +286,10 @@ class _CartItemCard extends StatelessWidget {
               const SizedBox(height: 12),
 
               Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.softGrey,
                   borderRadius: BorderRadius.circular(14),
@@ -293,8 +299,11 @@ class _CartItemCard extends StatelessWidget {
                   children: [
                     InkWell(
                       onTap: () => vm.decrement(item.productId),
-                      child: const Icon(Icons.remove,
-                          size: 16, color: Colors.grey),
+                      child: const Icon(
+                        Icons.remove,
+                        size: 16,
+                        color: Colors.grey,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Text(
@@ -307,8 +316,11 @@ class _CartItemCard extends StatelessWidget {
                     const SizedBox(width: 10),
                     InkWell(
                       onTap: () => vm.increment(item.productId),
-                      child: const Icon(Icons.add,
-                          size: 16, color: Colors.grey),
+                      child: const Icon(
+                        Icons.add,
+                        size: 16,
+                        color: Colors.grey,
+                      ),
                     ),
                   ],
                 ),

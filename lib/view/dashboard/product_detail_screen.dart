@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,6 +6,7 @@ import '../../core/theme/app_color.dart';
 import '../../viewmodels/cart_viewmodel.dart';
 import '../../viewmodels/product_viewmodel.dart';
 import '../../viewmodels/wishlist_viewmodel.dart';
+import '../../widgets/custom_snackbar.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final int productId;
@@ -18,6 +20,15 @@ class ProductDetailScreen extends StatefulWidget {
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   final ValueNotifier<int> _qty = ValueNotifier<int>(1);
   final ValueNotifier<int> _tabIndex = ValueNotifier<int>(0);
+  final List<Color> _colors = const [
+    Color(0xFF2D2D2D),
+    Color(0xFFFF7A00),
+    Color(0xFFEB5757),
+    Color(0xFF2D9CDB),
+    Color(0xFFBDBDBD),
+  ];
+
+  final ValueNotifier<int> _selectedColorIndex = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -31,6 +42,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   void dispose() {
     _qty.dispose();
     _tabIndex.dispose();
+    _selectedColorIndex.dispose();
     super.dispose();
   }
 
@@ -47,7 +59,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
             if (vm.error != null) {
               return Center(
-                child: Text(vm.error!, style: const TextStyle(color: Colors.red)),
+                child: Text(
+                  vm.error!,
+                  style: const TextStyle(color: Colors.red),
+                ),
               );
             }
 
@@ -59,40 +74,41 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             return Stack(
               children: [
                 Positioned.fill(
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 6),
-                      _TopActions(productId: product.id),
-                      const SizedBox(height: 8),
-                      Expanded(
-                        child: Center(
-                          child: Image.network(
-                            product.image,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) =>
-                            const Icon(Icons.image_not_supported),
-                            loadingBuilder: (context, child, progress) {
-                              if (progress == null) return child;
-                              return const Center(
-                                child: CircularProgressIndicator(strokeWidth: 2),
-                              );
-                            },
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.of(context).size.height * 0.52,
+                    ),
+                    child: Column(
+                      children: [
+                        const SizedBox(height: 6),
+                        _TopActions(productId: product.id),
+                        const SizedBox(height: 8),
+
+                        Expanded(
+                          child: Center(
+                            child: SizedBox(
+                              height: MediaQuery.of(context).size.height * 0.30,
+                              child: Image.network(
+                                product.image,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) =>
+                                    const Icon(Icons.image_not_supported),
+                                loadingBuilder: (context, child, progress) {
+                                  if (progress == null) return child;
+                                  return const Center(
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
                           ),
                         ),
-                      ),
 
-                      const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
-                          _ImgDot(active: false),
-                          _ImgDot(active: true),
-                          _ImgDot(active: false),
-                          _ImgDot(active: false),
-                        ],
-                      ),
-                      const SizedBox(height: 160), // space for bottom sheet
-                    ],
+                        const SizedBox(height: 12),
+                      ],
+                    ),
                   ),
                 ),
 
@@ -216,18 +232,23 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        Row(
-                          children: const [
-                            _ColorDot(color: Color(0xFF2D2D2D), selected: true),
-                            SizedBox(width: 10),
-                            _ColorDot(color: Color(0xFFFF7A00)),
-                            SizedBox(width: 10),
-                            _ColorDot(color: Color(0xFFEB5757)),
-                            SizedBox(width: 10),
-                            _ColorDot(color: Color(0xFF2D9CDB)),
-                            SizedBox(width: 10),
-                            _ColorDot(color: Color(0xFFBDBDBD)),
-                          ],
+                        ValueListenableBuilder<int>(
+                          valueListenable: _selectedColorIndex,
+                          builder: (context, selected, _) {
+                            return Row(
+                              children: List.generate(_colors.length, (i) {
+                                final c = _colors[i];
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 10),
+                                  child: _ColorDot(
+                                    color: c,
+                                    selected: selected == i,
+                                    onTap: () => _selectedColorIndex.value = i,
+                                  ),
+                                );
+                              }),
+                            );
+                          },
                         ),
 
                         const SizedBox(height: 14),
@@ -243,13 +264,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                   onTap: () => _tabIndex.value = 0,
                                 ),
                                 const SizedBox(width: 10),
-                                _TabText(
+
+                                _TabPill(
                                   text: "Specifications",
                                   active: t == 1,
                                   onTap: () => _tabIndex.value = 1,
                                 ),
-                                const SizedBox(width: 16),
-                                _TabText(
+                                const SizedBox(width: 10),
+
+                                _TabPill(
                                   text: "Reviews",
                                   active: t == 2,
                                   onTap: () => _tabIndex.value = 2,
@@ -267,13 +290,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             builder: (context, t, _) {
                               final text = switch (t) {
                                 0 => product.description,
-                                1 => "• Category: ${product.category}\n"
-                                    "• Rating: ${product.rating.rate}\n"
-                                    "• Reviews: ${product.rating.count}\n"
-                                    "• (Demo specs — API me specs field nahi hota)",
-                                _ => "⭐ ${product.rating.rate} / 5\n"
-                                    "Total Reviews: ${product.rating.count}\n\n"
-                                    "(Demo reviews UI — API me actual reviews list nahi hoti)",
+                                1 =>
+                                  "• Category: ${product.category}\n"
+                                      "• Rating: ${product.rating.rate}\n"
+                                      "• Reviews: ${product.rating.count}\n"
+                                      "• (Demo specs — API me specs field nahi hota)",
+                                _ =>
+                                  "⭐ ${product.rating.rate} / 5\n"
+                                      "Total Reviews: ${product.rating.count}\n\n"
+                                      "(Demo reviews UI — API me actual reviews list nahi hoti)",
                               };
 
                               return SingleChildScrollView(
@@ -307,21 +332,35 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                     ),
                                     elevation: 2,
                                   ),
-                                  onPressed: () {
-                                    final cartVM = context.read<CartViewModel>();
+                                  onPressed: () async {
+                                    final cartVM = context
+                                        .read<CartViewModel>();
 
-                                    // If your CartViewModel supports qty:
-                                    // cartVM.addToCart(product, qty: _qty.value);
+                                    await cartVM.addToCart(
+                                      product,
+                                      qty: _qty.value,
+                                    );
 
-                                    // else fallback:
-                                    for (int i = 0; i < _qty.value; i++) {
-                                      cartVM.addToCart(product);
-                                    }
-
+                                    ScaffoldMessenger.of(
+                                      context,
+                                    ).clearSnackBars();
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text("Added to cart")),
+                                      SnackBar(
+                                        backgroundColor: Colors.transparent,
+                                        elevation: 0,
+                                        behavior: SnackBarBehavior.floating,
+                                        margin: const EdgeInsets.all(12),
+                                        content: GlassyInfoCard(
+                                          icon: CupertinoIcons.plus,
+                                          title: 'Success',
+                                          text:
+                                              'Added ${_qty.value} item(s) in cart',
+                                          color: AppColors.success,
+                                        ),
+                                      ),
                                     );
                                   },
+
                                   child: const Text(
                                     "Add to Cart",
                                     style: TextStyle(
@@ -350,6 +389,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
 class _TopActions extends StatelessWidget {
   final int productId;
+
   const _TopActions({required this.productId});
 
   @override
@@ -366,7 +406,7 @@ class _TopActions extends StatelessWidget {
           _CircleIcon(
             icon: Icons.share_outlined,
             onTap: () {
-              // optional share logic later
+              //share logic
             },
           ),
           const SizedBox(width: 10),
@@ -376,7 +416,6 @@ class _TopActions extends StatelessWidget {
               return _CircleIcon(
                 icon: fav ? Icons.favorite : Icons.favorite_border,
                 onTap: () {
-                  // Detail screen me toggle karna ho to:
                   final vm = context.read<ProductViewModel>();
                   final p = vm.productDetail;
                   if (p != null) {
@@ -410,10 +449,7 @@ class _CircleIcon extends StatelessWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(22),
           boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.06),
-              blurRadius: 10,
-            ),
+            BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 10),
           ],
         ),
         child: Icon(icon, color: AppColors.textPrimary, size: 20),
@@ -422,41 +458,28 @@ class _CircleIcon extends StatelessWidget {
   }
 }
 
-class _ImgDot extends StatelessWidget {
-  final bool active;
-  const _ImgDot({required this.active});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      height: 6,
-      width: active ? 18 : 6,
-      decoration: BoxDecoration(
-        color: active ? AppColors.primary : Colors.grey.shade400,
-        borderRadius: BorderRadius.circular(10),
-      ),
-    );
-  }
-}
-
 class _ColorDot extends StatelessWidget {
   final Color color;
   final bool selected;
+  final VoidCallback? onTap;
 
-  const _ColorDot({required this.color, this.selected = false});
+  const _ColorDot({required this.color, this.selected = false, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 18,
-      width: 18,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color,
-        border: Border.all(
-          color: selected ? AppColors.primary : Colors.transparent,
-          width: 2,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        height: 18,
+        width: 18,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: color,
+          border: Border.all(
+            color: selected ? AppColors.success : Colors.transparent,
+            width: 2,
+          ),
         ),
       ),
     );
@@ -482,7 +505,7 @@ class _TabPill extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: active ? AppColors.primary : AppColors.softGrey,
+          color: active ? AppColors.primary : null,
           borderRadius: BorderRadius.circular(18),
         ),
         child: Text(
@@ -498,35 +521,36 @@ class _TabPill extends StatelessWidget {
   }
 }
 
-class _TabText extends StatelessWidget {
-  final String text;
-  final bool active;
-  final VoidCallback onTap;
-
-  const _TabText({
-    required this.text,
-    required this.active,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Text(
-        text,
-        style: TextStyle(
-          color: active ? AppColors.textPrimary : AppColors.textSecondary,
-          fontWeight: active ? FontWeight.w900 : FontWeight.w700,
-          fontSize: 12,
-        ),
-      ),
-    );
-  }
-}
+// class _TabText extends StatelessWidget {
+//   final String text;
+//   final bool active;
+//   final VoidCallback onTap;
+//
+//   const _TabText({
+//     required this.text,
+//     required this.active,
+//     required this.onTap,
+//   });
+//
+//   @override
+//   Widget build(BuildContext context) {
+//     return InkWell(
+//       onTap: onTap,
+//       child: Text(
+//         text,
+//         style: TextStyle(
+//           color: active ? AppColors.textPrimary : AppColors.textSecondary,
+//           fontWeight: active ? FontWeight.w900 : FontWeight.w700,
+//           fontSize: 12,
+//         ),
+//       ),
+//     );
+//   }
+// }
 
 class _QtyPill extends StatelessWidget {
   final ValueNotifier<int> qty;
+
   const _QtyPill({required this.qty});
 
   @override
@@ -559,10 +583,7 @@ class _QtyPill extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              _QtyBtn(
-                icon: Icons.add,
-                onTap: () => qty.value = q + 1,
-              ),
+              _QtyBtn(icon: Icons.add, onTap: () => qty.value = q + 1),
             ],
           );
         },

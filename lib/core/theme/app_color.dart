@@ -9,8 +9,8 @@ class AppColors {
 
   // Backgrounds
   static const Color scaffold = Color(0xFFF6F7F9); // Main grey bg
-  static Color softGrey = Colors.grey.shade300; // Cards bg
-  static const Color card = Color(0xFFFFFFFF); // Pure white (rare use)
+  static Color softGrey = Color(0xffe3e3e3); // Cards bg
+  static const Color card = Color(0xFFFFFFFF); // Pure white
 
   // Input / Fields
   static const Color inputFill = Color(0xFFF1F3F6);
